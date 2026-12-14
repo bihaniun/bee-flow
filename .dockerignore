@@ -1,0 +1,5 @@
+.git
+**/target
+bee-flow-admin-ui/node_modules
+bee-flow-admin-ui/dist
+docs

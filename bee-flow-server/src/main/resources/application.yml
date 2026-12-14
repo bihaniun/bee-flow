@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: bee-flow-engine
+  datasource:
+    # Credentials come from the environment only; never commit a password here.
+    url: ${BEEFLOW_DB_URL:jdbc:postgresql://localhost:5432/beeflow}
+    username: ${BEEFLOW_DB_USER:beeflow}
+    password: ${BEEFLOW_DB_PASSWORD:}
+  data:
+    redis:
+      host: ${BEEFLOW_REDIS_HOST:localhost}
+      port: ${BEEFLOW_REDIS_PORT:6379}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+liteflow:
+  # Chains are loaded from the config store at runtime; no rule file at startup.
+  parse-on-start: false
+  print-banner: false
+  global-thread-pool-executor-class: org.ubee.beeflow.engine.observability.MdcLiteFlowExecutorBuilder
+
+# Master key from env only; never commit a real password.
+jasypt:
+  encryptor:
+    password: ${JASYPT_ENCRYPTOR_PASSWORD:}
+
+# HMAC JWT secret when issuer-uri is unset (≥32 bytes for HS256). Required: no default.
+# Prefer spring.security.oauth2.resourceserver.jwt.issuer-uri in production.
+beeflow:
+  security:
+    jwt:
+      hmac-secret: ${BEEFLOW_JWT_HMAC_SECRET:}
+  rate-limit:
+    capacity: ${BEEFLOW_RATE_LIMIT_CAPACITY:20}
+    window-seconds: ${BEEFLOW_RATE_LIMIT_WINDOW_SECONDS:60}
+  idempotency:
+    ttl-seconds: ${BEEFLOW_IDEMPOTENCY_TTL_SECONDS:86400}
+    in-progress-ttl-seconds: ${BEEFLOW_IDEMPOTENCY_IN_PROGRESS_TTL_SECONDS:60}
+
+# Tracing: optionally set management.otlp.tracing.endpoint (e.g. http://localhost:4318/v1/traces).
+# Absent endpoint is fine — Boot skips OTLP export; tests do not fail.
+management:
+  tracing:
+    sampling:
+      probability: ${BEEFLOW_TRACING_SAMPLE_PROBABILITY:1.0}
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}] [%thread] %logger{36} [tx=%X{transactionId} wf=%X{workflowId}] - %maskedMsg%n"
