@@ -24,7 +24,10 @@ export default function IntegrationCatalogPage() {
 
   return (
     <div>
-      <h2>Integrations</h2>
+      <div className="row">
+        <h2>Integrations</h2>
+        <Link to="/integrations/import-openapi">Import from OpenAPI</Link>
+      </div>
       {error && <p className="error">{error}</p>}
       <form className="panel row" onSubmit={onCreate}>
         <label>

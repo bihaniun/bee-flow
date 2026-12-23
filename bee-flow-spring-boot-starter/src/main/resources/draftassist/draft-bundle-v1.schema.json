@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ubee.org/beeflow/draft-bundle-v1.schema.json",
+  "title": "draft_bundle_v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "suggestedNodeId",
+    "route",
+    "toMapping",
+    "fromMapping",
+    "validation",
+    "llm"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "draft_bundle_v1"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "suggestedNodeId": {
+      "type": "string"
+    },
+    "route": {
+      "type": "object",
+      "required": ["nodeId", "routeYaml"],
+      "properties": {
+        "nodeId": { "type": "string" },
+        "routeYaml": { "type": "string" }
+      }
+    },
+    "credential": {
+      "type": ["object", "null"],
+      "properties": {
+        "alias": { "type": "string" },
+        "metadata": { "type": "object" },
+        "placeholderOnly": { "type": "boolean" }
+      }
+    },
+    "toMapping": {
+      "$ref": "#/$defs/mapping"
+    },
+    "fromMapping": {
+      "$ref": "#/$defs/mapping"
+    },
+    "validation": {
+      "type": "object",
+      "properties": {
+        "requestJsonSchema": true,
+        "notes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "llm": {
+      "type": "object",
+      "required": ["used"],
+      "properties": {
+        "used": { "type": "boolean" },
+        "model": { "type": ["string", "null"] },
+        "backend": { "type": ["string", "null"] }
+      }
+    }
+  },
+  "$defs": {
+    "mapping": {
+      "type": "object",
+      "required": ["mappingId", "engine", "spec"],
+      "properties": {
+        "mappingId": { "type": "string" },
+        "engine": { "type": "string" },
+        "spec": true
+      }
+    }
+  }
+}

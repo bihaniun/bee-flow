@@ -9,6 +9,8 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "camel_route_definition")
@@ -25,6 +27,7 @@ public class CamelRouteDefinition {
   private String routeYaml;
 
   /** Non-secret outbound auth config JSON; non-null marks this node as an auth operation. */
+  @JdbcTypeCode(SqlTypes.JSON)
   @Column(name = "auth_config", columnDefinition = "jsonb")
   private String authConfig;
 

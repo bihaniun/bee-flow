@@ -1,5 +1,7 @@
 package org.ubee.beeflow.engine.api;
 
+import org.ubee.beeflow.engine.draftassist.OpenApiParseException;
+import org.ubee.beeflow.engine.draftassist.SsrfSafeUrlFetcher;
 import org.ubee.beeflow.engine.orchestration.WorkflowExecutionException;
 import org.ubee.beeflow.engine.security.PayloadValidationException;
 import org.ubee.beeflow.engine.security.SchemaConfigurationException;
@@ -42,6 +44,16 @@ public class ApiExceptionHandler {
   @ExceptionHandler(IllegalArgumentException.class)
   public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
     return problem(HttpStatus.BAD_REQUEST, "Invalid Request", ex.getMessage());
+  }
+
+  @ExceptionHandler(OpenApiParseException.class)
+  public ProblemDetail handleOpenApiParse(OpenApiParseException ex) {
+    return problem(HttpStatus.BAD_REQUEST, "Invalid OpenAPI", ex.getMessage());
+  }
+
+  @ExceptionHandler(SsrfSafeUrlFetcher.FetchException.class)
+  public ProblemDetail handleFetch(SsrfSafeUrlFetcher.FetchException ex) {
+    return problem(HttpStatus.BAD_REQUEST, "OpenAPI Fetch Failed", ex.getMessage());
   }
 
   @ExceptionHandler(WorkflowNotFoundException.class)

@@ -4,6 +4,9 @@ import org.ubee.beeflow.engine.api.AdminDtos.CompileRequest;
 import org.ubee.beeflow.engine.api.AdminDtos.CompileResponse;
 import org.ubee.beeflow.engine.api.AdminDtos.CredentialSummary;
 import org.ubee.beeflow.engine.api.AdminDtos.CredentialUpsertRequest;
+import org.ubee.beeflow.engine.api.AdminDtos.DraftAssistSettingsRequest;
+import org.ubee.beeflow.engine.api.AdminDtos.DraftAssistSettingsResponse;
+import org.ubee.beeflow.engine.api.AdminDtos.DraftFromOpenApiRequest;
 import org.ubee.beeflow.engine.api.AdminDtos.ExecutionAuditDetail;
 import org.ubee.beeflow.engine.api.AdminDtos.ExecutionAuditPage;
 import org.ubee.beeflow.engine.api.AdminDtos.ExtensionsSummary;
@@ -15,6 +18,8 @@ import org.ubee.beeflow.engine.api.AdminDtos.MappingDetail;
 import org.ubee.beeflow.engine.api.AdminDtos.MappingSummary;
 import org.ubee.beeflow.engine.api.AdminDtos.MappingUpsertRequest;
 import org.ubee.beeflow.engine.api.AdminDtos.AuthOperationSummary;
+import org.ubee.beeflow.engine.api.AdminDtos.OpenApiParseRequest;
+import org.ubee.beeflow.engine.api.AdminDtos.OpenApiParseResponse;
 import org.ubee.beeflow.engine.api.AdminDtos.RouteDetail;
 import org.ubee.beeflow.engine.api.AdminDtos.RouteSummary;
 import org.ubee.beeflow.engine.api.AdminDtos.RouteUpsertRequest;
@@ -23,6 +28,8 @@ import org.ubee.beeflow.engine.api.AdminDtos.WorkflowDetail;
 import org.ubee.beeflow.engine.api.AdminDtos.WorkflowRevisionSummary;
 import org.ubee.beeflow.engine.api.AdminDtos.WorkflowSummary;
 import org.ubee.beeflow.engine.api.AdminDtos.WorkflowUpsertRequest;
+import org.ubee.beeflow.engine.draftassist.DraftBundle;
+import org.ubee.beeflow.engine.draftassist.OpenApiParseException;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.MediaType;
@@ -33,16 +40,21 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/admin")
 public class AdminConfigController {
 
   private final AdminConfigService adminService;
+  private final DraftAssistAdminService draftAssistAdminService;
 
-  public AdminConfigController(AdminConfigService adminService) {
+  public AdminConfigController(
+      AdminConfigService adminService, DraftAssistAdminService draftAssistAdminService) {
     this.adminService = adminService;
+    this.draftAssistAdminService = draftAssistAdminService;
   }
 
   @GetMapping(path = "/workflows", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -197,5 +209,46 @@ public class AdminConfigController {
   @GetMapping(path = "/extensions", produces = MediaType.APPLICATION_JSON_VALUE)
   public ExtensionsSummary listExtensions() {
     return adminService.listExtensions();
+  }
+
+  @PostMapping(
+      path = "/integrations/openapi/parse",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  public OpenApiParseResponse parseOpenApiFile(@RequestPart("file") MultipartFile file)
+      throws OpenApiParseException {
+    return draftAssistAdminService.parseFile(file);
+  }
+
+  @PostMapping(
+      path = "/integrations/openapi/parse",
+      consumes = MediaType.APPLICATION_JSON_VALUE,
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  public OpenApiParseResponse parseOpenApiJson(@RequestBody OpenApiParseRequest body)
+      throws OpenApiParseException {
+    return draftAssistAdminService.parseJson(body);
+  }
+
+  @PostMapping(
+      path = "/integrations/draft-from-openapi",
+      consumes = MediaType.APPLICATION_JSON_VALUE,
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  public DraftBundle draftFromOpenApi(@RequestBody DraftFromOpenApiRequest body)
+      throws OpenApiParseException {
+    return draftAssistAdminService.propose(body);
+  }
+
+  @GetMapping(path = "/draft-assist/settings", produces = MediaType.APPLICATION_JSON_VALUE)
+  public DraftAssistSettingsResponse getDraftAssistSettings() {
+    return draftAssistAdminService.getSettings();
+  }
+
+  @PutMapping(
+      path = "/draft-assist/settings",
+      consumes = MediaType.APPLICATION_JSON_VALUE,
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  public DraftAssistSettingsResponse updateDraftAssistSettings(
+      @RequestBody DraftAssistSettingsRequest body) {
+    return draftAssistAdminService.updateSettings(body);
   }
 }

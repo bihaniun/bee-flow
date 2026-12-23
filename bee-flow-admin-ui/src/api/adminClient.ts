@@ -188,6 +188,45 @@ export type WorkflowUiModel = {
   stages: Stage[];
 };
 
+export type OpenApiOperationSummary = {
+  method: string;
+  path: string;
+  operationId: string;
+  summary: string;
+};
+
+export type OpenApiParseResponse = {
+  operations: OpenApiOperationSummary[];
+  warnings: string[];
+};
+
+export type DraftBundle = {
+  schemaVersion: string;
+  warnings: string[];
+  suggestedNodeId: string;
+  route: { nodeId: string; routeYaml: string };
+  credential: {
+    alias: string;
+    metadata: Record<string, unknown>;
+    placeholderOnly: boolean;
+  } | null;
+  toMapping: { mappingId: string; engine: string; spec: unknown };
+  fromMapping: { mappingId: string; engine: string; spec: unknown };
+  validation: { requestJsonSchema: unknown; notes: string[] };
+  llm: { used: boolean; model: string | null; backend: string | null };
+};
+
+export type DraftAssistSettings = {
+  errorEnrichedPrefix: string;
+  aliasNamingPattern: string;
+  nodeIdNamingPattern: string;
+  systemOverlay: string | null;
+  fewShotExamples: { title: string; toSpec: unknown; fromSpec: unknown }[];
+  platformPrompt?: string;
+};
+
+export type DraftAssistSettingsUpdate = Omit<DraftAssistSettings, "platformPrompt">;
+
 function authHeaders(): HeadersInit {
   const token = getAdminToken();
   const headers: Record<string, string> = {
@@ -209,15 +248,7 @@ function parseErrorMessage(text: string, fallback: string): string {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      ...authHeaders(),
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...init?.headers,
-    },
-  });
+async function handleResponse<T>(res: Response): Promise<T> {
   if (res.status === 401) {
     clearAdminToken();
   }
@@ -236,6 +267,27 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     return undefined as T;
   }
   return (await res.json()) as T;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: {
+      ...authHeaders(),
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...init?.headers,
+    },
+  });
+  return handleResponse<T>(res);
+}
+
+async function requestForm<T>(path: string, body: FormData): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: authHeaders(),
+    body,
+  });
+  return handleResponse<T>(res);
 }
 
 export const adminClient = {
@@ -358,6 +410,38 @@ export const adminClient = {
       method: "POST",
     }),
   getExtensions: () => request<ExtensionsSummary>("/api/v1/admin/extensions"),
+  parseOpenApiFile: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return requestForm<OpenApiParseResponse>(
+      "/api/v1/admin/integrations/openapi/parse",
+      body,
+    );
+  },
+  parseOpenApi: (body: { url?: string; spec?: string }) =>
+    request<OpenApiParseResponse>("/api/v1/admin/integrations/openapi/parse", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  draftFromOpenApi: (body: {
+    spec?: string;
+    url?: string;
+    method?: string;
+    path?: string;
+    operationId?: string;
+    instructions?: string;
+  }) =>
+    request<DraftBundle>("/api/v1/admin/integrations/draft-from-openapi", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getDraftAssistSettings: () =>
+    request<DraftAssistSettings>("/api/v1/admin/draft-assist/settings"),
+  putDraftAssistSettings: (body: DraftAssistSettingsUpdate) =>
+    request<DraftAssistSettings>("/api/v1/admin/draft-assist/settings", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
 };
 
 export function assembleUiModel(stages: Stage[]): WorkflowUiModel {

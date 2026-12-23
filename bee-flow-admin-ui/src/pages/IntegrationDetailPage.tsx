@@ -7,6 +7,7 @@ import {
   type AuthType,
   type CredentialSummary,
   type ExtensionsSummary,
+  type DraftBundle,
   type ImfFieldDescriptor,
   type OutboundAuthConfig,
 } from "../api/adminClient";
@@ -19,6 +20,37 @@ import {
 
 type Tab = "protocol" | "auth" | "to" | "from";
 type AuthMode = "" | AuthType;
+
+const OPENAPI_DRAFT_KEY = "beeflow.openapiDraft";
+const DRAFT_PREFILL_MESSAGE = "Draft prefilled; save to persist.";
+
+function mappingSpecText(spec: unknown): string {
+  return typeof spec === "string" ? spec : JSON.stringify(spec, null, 2);
+}
+
+let strictModeDraft: DraftBundle | null = null;
+let strictModeDraftMount = 0;
+
+function readOpenApiDraft(nodeId: string): DraftBundle | null {
+  const raw = sessionStorage.getItem(OPENAPI_DRAFT_KEY);
+  if (raw) {
+    try {
+      const bundle = JSON.parse(raw) as DraftBundle;
+      if (bundle.suggestedNodeId === nodeId) {
+        strictModeDraft = bundle;
+        sessionStorage.removeItem(OPENAPI_DRAFT_KEY);
+        return bundle;
+      }
+    } catch {
+      sessionStorage.removeItem(OPENAPI_DRAFT_KEY);
+      return null;
+    }
+  }
+  if (strictModeDraft?.suggestedNodeId === nodeId) {
+    return strictModeDraft;
+  }
+  return null;
+}
 
 export function insertCredentialHeaderStep(
   routeYaml: string,
@@ -106,21 +138,37 @@ export default function IntegrationDetailPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [draftPrefill, setDraftPrefill] = useState(false);
 
   useEffect(() => {
     const nextToId = `to-${nodeId}`;
     const nextFromId = `from-${nodeId}`;
-    setToId(nextToId);
-    setFromId(nextFromId);
+    const draft = readOpenApiDraft(nodeId);
+    const mountId = ++strictModeDraftMount;
+    setToId(draft?.toMapping.mappingId || nextToId);
+    setFromId(draft?.fromMapping.mappingId || nextFromId);
     setError(null);
     setMessage(null);
     setAuthMode("");
     setSelectedAlias("");
     setVendorAuthNodeId("");
+    setDraftPrefill(Boolean(draft));
+
+    if (draft) {
+      setRouteYaml(draft.route.routeYaml);
+      setToEngine(draft.toMapping.engine || "JOLT");
+      setFromEngine(draft.fromMapping.engine || "JOLT");
+      setToSpec(mappingSpecText(draft.toMapping.spec));
+      setFromSpec(mappingSpecText(draft.fromMapping.spec));
+      if (draft.credential?.alias) {
+        setSelectedAlias(draft.credential.alias);
+      }
+    }
 
     adminClient
       .getRoute(nodeId)
       .then((r) => {
+        if (draft) return;
         setRouteYaml(r.routeYaml);
         setEnabled(r.enabled);
         const cfg = r.authConfig;
@@ -138,37 +186,43 @@ export default function IntegrationDetailPage() {
       })
       .catch((err: unknown) => {
         if (err instanceof ApiError && err.status === 404) {
-          setRouteYaml(defaultRouteYaml(nodeId));
+          if (!draft) setRouteYaml(defaultRouteYaml(nodeId));
         } else {
           setError((err as Error).message);
         }
       });
 
     adminClient
-      .getMapping(nextToId)
+      .getMapping(draft?.toMapping.mappingId || nextToId)
       .then((m) => {
+        if (draft) return;
         setToSpec(m.spec);
         setToEngine(m.engine || "JOLT");
       })
       .catch((err: unknown) => {
         if (err instanceof ApiError && err.status === 404) {
-          setToSpec("[]");
-          setToEngine("JOLT");
+          if (!draft) {
+            setToSpec("[]");
+            setToEngine("JOLT");
+          }
         } else {
           setError((err as Error).message);
         }
       });
 
     adminClient
-      .getMapping(nextFromId)
+      .getMapping(draft?.fromMapping.mappingId || nextFromId)
       .then((m) => {
+        if (draft) return;
         setFromSpec(m.spec);
         setFromEngine(m.engine || "JOLT");
       })
       .catch((err: unknown) => {
         if (err instanceof ApiError && err.status === 404) {
-          setFromSpec("[]");
-          setFromEngine("JOLT");
+          if (!draft) {
+            setFromSpec("[]");
+            setFromEngine("JOLT");
+          }
         } else {
           setError((err as Error).message);
         }
@@ -193,6 +247,14 @@ export default function IntegrationDetailPage() {
       .getExtensions()
       .then(setExtensions)
       .catch(() => undefined);
+
+    return () => {
+      queueMicrotask(() => {
+        if (strictModeDraftMount === mountId) {
+          strictModeDraft = null;
+        }
+      });
+    };
   }, [nodeId]);
 
   async function saveRoute() {
@@ -275,6 +337,7 @@ export default function IntegrationDetailPage() {
     <div>
       <h2>Integration: {nodeId}</h2>
       {error && <p className="error">{error}</p>}
+      {draftPrefill && <p className="muted">{DRAFT_PREFILL_MESSAGE}</p>}
       {message && <p>{message}</p>}
       <div className="tabs">
         {(["protocol", "auth", "to", "from"] as Tab[]).map((t) => (

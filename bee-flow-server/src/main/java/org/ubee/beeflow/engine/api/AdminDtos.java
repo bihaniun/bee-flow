@@ -4,6 +4,8 @@ import org.ubee.beeflow.engine.auth.AuthType;
 import org.ubee.beeflow.engine.auth.OutboundAuthConfig;
 import org.ubee.beeflow.engine.configstore.entities.MappingDirection;
 import org.ubee.beeflow.engine.configstore.entities.WorkflowStatus;
+import org.ubee.beeflow.engine.draftassist.DraftAssistPrefs.FewShotExample;
+import org.ubee.beeflow.engine.draftassist.OpenApiOperationSummary;
 import org.ubee.beeflow.engine.imf.AuditEntry;
 import org.ubee.beeflow.engine.orchestration.workflow.WorkflowUiModel;
 import jakarta.validation.constraints.NotBlank;
@@ -147,4 +149,37 @@ public final class AdminDtos {
       List<String> mappingEngines,
       List<String> javaTransformers,
       List<String> javaPredicates) {}
+
+  public record OpenApiParseRequest(String url, String spec) {}
+
+  public record OpenApiParseResponse(
+      List<OpenApiOperationSummary> operations, List<String> warnings) {
+    public OpenApiParseResponse {
+      operations = operations == null ? List.of() : List.copyOf(operations);
+      warnings = warnings == null ? List.of() : List.copyOf(warnings);
+    }
+  }
+
+  public record DraftFromOpenApiRequest(
+      String spec, String url, String method, String path, String operationId, String instructions) {}
+
+  public record DraftAssistSettingsRequest(
+      String errorEnrichedPrefix,
+      String aliasNamingPattern,
+      String nodeIdNamingPattern,
+      String systemOverlay,
+      List<FewShotExample> fewShotExamples,
+      String platformPrompt) {}
+
+  public record DraftAssistSettingsResponse(
+      String errorEnrichedPrefix,
+      String aliasNamingPattern,
+      String nodeIdNamingPattern,
+      String systemOverlay,
+      List<FewShotExample> fewShotExamples,
+      String platformPrompt) {
+    public DraftAssistSettingsResponse {
+      fewShotExamples = fewShotExamples == null ? List.of() : List.copyOf(fewShotExamples);
+    }
+  }
 }

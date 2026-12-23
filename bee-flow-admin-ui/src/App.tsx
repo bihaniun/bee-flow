@@ -8,10 +8,12 @@ import {
 } from "./api/authStore";
 import TokenSignIn from "./components/TokenSignIn";
 import CredentialVaultPage from "./pages/CredentialVaultPage";
+import DraftAssistSettingsPage from "./pages/DraftAssistSettingsPage";
 import ExecutionHistoryPage from "./pages/ExecutionHistoryPage";
 import ImfSchemaPage from "./pages/ImfSchemaPage";
 import IntegrationCatalogPage from "./pages/IntegrationCatalogPage";
 import IntegrationDetailPage from "./pages/IntegrationDetailPage";
+import OpenApiImportWizardPage from "./pages/OpenApiImportWizardPage";
 import WorkflowEditorPage from "./pages/WorkflowEditorPage";
 import WorkflowListPage from "./pages/WorkflowListPage";
 
@@ -46,6 +48,9 @@ export default function App() {
           <li>
             <Link to="/executions">Executions</Link>
           </li>
+          <li>
+            <Link to="/draft-assist/settings">Draft assist</Link>
+          </li>
         </ul>
         <div style={{ marginTop: "2rem", fontSize: "0.85rem" }}>
           <p className="muted" style={{ marginBottom: "0.5rem" }}>
@@ -71,11 +76,19 @@ export default function App() {
           <Route path="/imf-schema" element={<ImfSchemaPage />} />
           <Route path="/integrations" element={<IntegrationCatalogPage />} />
           <Route
+            path="/integrations/import-openapi"
+            element={<OpenApiImportWizardPage />}
+          />
+          <Route
             path="/integrations/:nodeId"
             element={<IntegrationDetailPage />}
           />
           <Route path="/credentials" element={<CredentialVaultPage />} />
           <Route path="/executions" element={<ExecutionHistoryPage />} />
+          <Route
+            path="/draft-assist/settings"
+            element={<DraftAssistSettingsPage />}
+          />
         </Routes>
       </main>
     </div>
